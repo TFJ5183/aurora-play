@@ -216,6 +216,12 @@ export async function fetchNowPlaying(): Promise<NowPlaying | null> {
   // Not authorized
   if (res.status === 401) {
     logout()
+    if (typeof window !== "undefined") {
+      const { $authed, $cover, $isPlaying } = await import("./store.ts")
+      $authed.set(false)
+      $cover.set(undefined)
+      $isPlaying.set(false)
+    }
     return null
   }
 
@@ -236,10 +242,12 @@ export async function fetchNowPlaying(): Promise<NowPlaying | null> {
   return {
     isPlaying: !!data.is_playing,
     title: data.item.name,
-    artists: (data.item.artists || []).map((a: any) => ({
-      name: a.name,
-      url: a.external_urls?.spotify,
-    })),
+    artists: (data.item.artists || []).map(
+      (a: { name: string; external_urls?: { spotify?: string } }) => ({
+        name: a.name,
+        url: a.external_urls?.spotify,
+      })
+    ),
     album: data.item.album?.name ?? "",
     albumUrl: data.item.album?.external_urls?.spotify,
     cover: data.item.album?.images?.[0]?.url,

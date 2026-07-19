@@ -1,44 +1,44 @@
-import * as React from 'react';
-import { motion, type HTMLMotionProps } from 'motion/react';
+import * as React from "react"
+import { motion, type HTMLMotionProps } from "motion/react"
 
-type ShimmeringTextProps = Omit<HTMLMotionProps<'span'>, 'children'> & {
-  text: string;
-  duration?: number;
-  wave?: boolean;
-  color?: string;
-  shimmeringColor?: string;
-};
+type ShimmeringTextProps = Omit<HTMLMotionProps<"span">, "children"> & {
+  text: string
+  duration?: number
+  wave?: boolean
+  color?: string
+  shimmeringColor?: string
+}
 
 function ShimmeringText({
   text,
   duration = 1,
   transition,
   wave = false,
-  color = 'var(--color-neutral-500)',
-  shimmeringColor = 'var(--color-neutral-300)',
+  color = "var(--color-neutral-500)",
+  shimmeringColor = "var(--color-neutral-300)",
   ...props
 }: ShimmeringTextProps) {
   return (
     <motion.span
       style={
         {
-          '--shimmering-color': shimmeringColor,
-          '--color': color,
-          color: 'var(--color)',
-          position: 'relative',
-          display: 'inline-block',
-          perspective: '500px',
+          "--shimmering-color": shimmeringColor,
+          "--color": color,
+          color: "var(--color)",
+          position: "relative",
+          display: "inline-block",
+          perspective: "500px",
         } as React.CSSProperties
       }
       {...props}
     >
-      {text?.split('')?.map((char, i) => (
+      {text?.split("")?.map((char, i) => (
         <motion.span
           key={i}
           style={{
-            display: 'inline-block',
-            whiteSpace: 'pre',
-            transformStyle: 'preserve-3d',
+            display: "inline-block",
+            whiteSpace: "pre",
+            transformStyle: "preserve-3d",
           }}
           initial={{
             ...(wave
@@ -47,7 +47,7 @@ function ShimmeringText({
                   rotateY: 0,
                 }
               : {}),
-            color: 'var(--color)',
+            color: "var(--color)",
           }}
           animate={{
             ...(wave
@@ -58,15 +58,15 @@ function ShimmeringText({
                   rotateY: [0, 15, 0],
                 }
               : {}),
-            color: ['var(--color)', 'var(--shimmering-color)', 'var(--color)'],
+            color: ["var(--color)", "var(--shimmering-color)", "var(--color)"],
           }}
           transition={{
             duration,
             repeat: Infinity,
-            repeatType: 'loop',
+            repeatType: "loop",
             repeatDelay: text.length * 0.05,
             delay: (i * duration) / text.length,
-            ease: 'easeInOut',
+            ease: "easeInOut",
             ...transition,
           }}
         >
@@ -74,7 +74,7 @@ function ShimmeringText({
         </motion.span>
       ))}
     </motion.span>
-  );
+  )
 }
 
-export { ShimmeringText, type ShimmeringTextProps };
+export { ShimmeringText, type ShimmeringTextProps }

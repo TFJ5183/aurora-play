@@ -4,7 +4,6 @@ import Background from "../components/custom/Background.tsx"
 import MainContent from "../components/custom/MainContent.tsx"
 import AppContainer from "../components/custom/AppContainer.tsx"
 import Header from "@/components/custom/Header.astro"
-import Footer from "@/components/custom/Footer.tsx"
 ---
 
 <Layout title="AuroraPlay">
@@ -14,6 +13,5 @@ import Footer from "@/components/custom/Footer.tsx"
     <main class="flex flex-1 items-center justify-center">
       <MainContent client:load />
     </main>
-    <Footer client:load />
   </AppContainer>
 </Layout>

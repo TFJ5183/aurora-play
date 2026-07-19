@@ -1,8 +1,8 @@
 import React, { Fragment, useEffect, useState } from "react"
 import { fetchNowPlaying, type NowPlaying } from "@/lib/spotify"
-import { Music2 } from "lucide-react"
+import { Music2Icon } from "lucide-react"
 import { Progress } from "@/components/ui/progress"
-import { formatPercentage, usePercentDigits } from "@/lib/preferences" // Formats time
+import { formatPercentage, usePercentDigits } from "@/lib/preferences"
 
 // Formats time
 function formatTime(ms: number): string {
@@ -52,22 +52,22 @@ export function NowPlayingCard({ onTrackChange }: Props): React.JSX.Element {
   // Skeleton
   if (loading) {
     return (
-      <div className="shadow-glow mx-auto h-[400px] w-full max-w-[800px] min-w-[300px] animate-pulse rounded-3xl bg-card/25 p-8 backdrop-blur-2xl" />
+      <div className="shadow-glow mx-auto h-100 w-full max-w-200 min-w-75 animate-pulse rounded-3xl bg-card/25 p-8 backdrop-blur-2xl" />
     )
   }
 
   // Nothing playing
   if (!data) {
     return (
-      <div className="shadow-glow mx-auto w-full max-w-[500px] rounded-3xl bg-card/25 p-10 text-center backdrop-blur-2xl">
+      <div className="shadow-glow mx-auto w-full max-w-125 rounded-3xl bg-card/25 p-10 text-center backdrop-blur-2xl">
         <div className="shadow-glow mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-card/25">
-          <Music2 className="h-7 w-7 text-primary" />
+          <Music2Icon className="h-7 w-7 text-primary" />
         </div>
         <h2 className="mb-2 text-2xl font-semibold tracking-tight">
           Nothing playing
         </h2>
         <p className="text-muted-foreground">
-          Start playing a track in Spotify — it will appear here within a few
+          Start playing a track in Spotify - it will appear here within a few
           seconds.
         </p>
       </div>
@@ -78,7 +78,7 @@ export function NowPlayingCard({ onTrackChange }: Props): React.JSX.Element {
   const linkCls = "hover:underline decoration-primary/60 underline-offset-4"
 
   return (
-    <div className="shadow-glow mx-auto flex max-w-[1200px] min-w-[700px] items-center gap-0 overflow-hidden rounded-xl border bg-background/5 dark:bg-card/25 backdrop-blur-2xl">
+    <div className="group shadow-glow relative mx-auto flex max-w-300 min-w-175 items-center gap-0 overflow-hidden rounded-xl border bg-background/5 backdrop-blur-2xl dark:bg-card/25">
       {/* Cover container */}
       <div className="relative">
         {/* Cover */}
@@ -90,7 +90,7 @@ export function NowPlayingCard({ onTrackChange }: Props): React.JSX.Element {
           />
         ) : (
           <div className="flex h-52 w-52 items-center justify-center rounded-2xl bg-muted">
-            <Music2 className="h-10 w-10 text-muted-foreground" />
+            <Music2Icon className="h-10 w-10 text-muted-foreground" />
           </div>
         )}
       </div>

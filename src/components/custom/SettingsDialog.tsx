@@ -1,66 +1,80 @@
-import React, { useState, useEffect } from "react";
-import { Settings, Copy, Check, Sun, Moon, Monitor, LogOut, ChevronRightIcon } from "lucide-react";
-import { useTheme } from "next-themes";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Slider } from "@/components/ui/slider";
-import { getClientId, setClientId, getRedirectUri, isAuthenticated, logout } from "@/lib/spotify";
+import React, { useState } from "react"
 import {
-  getPercentDigits, setPercentDigits, formatPercentage
-} from "@/lib/preferences";
-import { toast } from "sonner";
-import { useStore } from "@nanostores/react";
-import { $authed } from "@/lib/store.ts";
+  Info,
+  LogOut,
+  Monitor,
+  Moon,
+  SaveIcon,
+  Settings,
+  Sun,
+} from "lucide-react"
+import { useTheme } from "next-themes"
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Slider } from "@/components/ui/slider"
+import {
+  formatPercentage,
+  getBlur,
+  getPercentDigits,
+  setBlur as saveBlur,
+  setPercentDigits,
+} from "@/lib/preferences"
+import { logout } from "@/lib/spotify"
+import { toast } from "sonner"
+import { useStore } from "@nanostores/react"
+import { $authed, $settingsOpen, $cover, $isPlaying } from "@/lib/store.ts"
 
-// Props typ
-interface Props {
-  trigger?: React.ReactNode;
-}
+export function SettingsDialog({
+  trigger,
+}: {
+  trigger?: React.ReactNode
+}): React.JSX.Element {
+  const open = useStore($settingsOpen)
+  const [digits, setDigits] = useState<number>(getPercentDigits())
+  const [blur, setBlurValue] = useState<number>(getBlur())
+  const { theme, setTheme } = useTheme()
 
-export function SettingsDialog({ trigger }: Props): React.JSX.Element {
-  const [open, setOpen] = useState(false);
-  const authed = useStore($authed);
-  const [value, setValue] = useState(getClientId());
-  const [digits, setDigits] = useState<number>(getPercentDigits());
-  const [copied, setCopied] = useState(false);
-  const { theme, setTheme } = useTheme();
-  const redirect = getRedirectUri();
-
-  useEffect(() => {
-    $authed.set(isAuthenticated());
-  }, []);
-
-  // On logout
-  const onLogout = () => {
-    logout();
-    $authed.set(false);
-    toast.success("Logged out");
-    setOpen(false);
-  };
-
-  const copyRedirect = async () => {
-    await navigator.clipboard.writeText(redirect);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
+  const setOpen = (val: boolean) => $settingsOpen.set(val)
 
   // Saves
   const save = () => {
-    if (!authed) setClientId(value);
-    setPercentDigits(digits);
-    toast.success("Settings saved");
-    setOpen(false);
-  };
+    setPercentDigits(digits)
+    saveBlur(blur)
+    toast.success("Settings saved")
+    setOpen(false)
+  }
+
+  // Log out
+  const onLogout = () => {
+    logout()
+    $authed.set(false)
+    $cover.set(undefined)
+    $isPlaying.set(false)
+    toast.success("Logged out")
+    setOpen(false)
+  }
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       {/* Trigger */}
       <DialogTrigger asChild>
         {trigger || (
-          <Button variant="ghost" size="icon" aria-label="Settings" className="rounded-full glass">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Settings"
+            className="glass rounded-full"
+          >
             <Settings className="h-5 w-5" />
           </Button>
         )}
@@ -70,21 +84,28 @@ export function SettingsDialog({ trigger }: Props): React.JSX.Element {
         <DialogHeader>
           <DialogTitle className="text-xl tracking-tight">Settings</DialogTitle>
           <DialogDescription>
-            Configure your Spotify connection and display preferences.
+            Configure your display preferences.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 mt-2">
+        <div className="mt-2 space-y-6">
           {/* Theme */}
           <div className="space-y-2">
             <Label>Theme</Label>
-            <RadioGroup value={theme ?? "system"} onValueChange={(v) => setTheme(v)} className="grid grid-cols-3 gap-2">
+            <RadioGroup
+              value={theme ?? "system"}
+              onValueChange={(v) => setTheme(v)}
+              className="grid grid-cols-3 gap-2"
+            >
               {[
                 { v: "light", label: "Light", Icon: Sun },
                 { v: "dark", label: "Dark", Icon: Moon },
                 { v: "system", label: "System", Icon: Monitor },
               ].map(({ v, label, Icon }) => (
-                <label key={v} className={`cursor-pointer rounded-xl border p-3 text-sm transition flex items-center gap-2 ${theme === v ? "border-primary bg-primary/5" : "border-border/60 hover:bg-muted/40"}`}>
+                <label
+                  key={v}
+                  className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-sm transition ${theme === v ? "border-primary bg-primary/5" : "border-border/60 hover:bg-muted/40"}`}
+                >
                   <RadioGroupItem value={v} id={`theme-${v}`} />
                   <Icon className="h-4 w-4" />
                   <span className="font-medium">{label}</span>
@@ -93,53 +114,50 @@ export function SettingsDialog({ trigger }: Props): React.JSX.Element {
             </RadioGroup>
           </div>
 
-          {!authed && (
-            <>
-              {/* How to get a Client ID */}
-              <section className="rounded-xl border border-border/60 bg-muted/30 p-4 text-sm">
-                <h3 className="font-semibold mb-2 tracking-tight">How to get a Spotify Client ID</h3>
-                <ol className="list-decimal list-inside space-y-1.5 text-muted-foreground">
-                  <li>
-                    Go to the{" "}
-                    <a className="text-primary underline" href="https://developer.spotify.com/dashboard" target="_blank" rel="noreferrer">
-                      Spotify Developer Dashboard
-                    </a>{" "}
-                    and log in.
-                  </li>
-                  <li>Click <strong>Create app</strong>. Pick any name and description.</li>
-                  <li>
-                    Paste this exact <strong>Redirect URI</strong> into the app settings:
-                    <div className="mt-2 flex items-center gap-2">
-                      <code className="flex-1 block rounded-md bg-background px-3 py-2 text-xs break-all border border-border/60">
-                        {redirect}
-                      </code>
-                      <Button type="button" size="icon" variant="outline" onClick={copyRedirect} aria-label="Copy redirect URI">
-                        {copied ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
-                      </Button>
-                    </div>
-                  </li>
-                  <li>Select the <strong>Web API</strong> scope, then save.</li>
-                  <li>Open your app's <strong>Settings</strong> and copy the <strong>Client ID</strong>. Paste it below.</li>
-                </ol>
-              </section>
-
-              {/* Client ID */}
-              <div className="space-y-2">
-                <Label htmlFor="cid">Spotify Client ID</Label>
-                <Input id="cid" value={value} onChange={(e) => setValue(e.target.value)} placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
-              </div>
-            </>
-          )}
+          {/* Background Blur */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label
+                htmlFor="blur-slider"
+                className="text-base font-semibold tracking-tight"
+              >
+                Background Blur
+              </Label>
+              <span className="text-sm font-medium text-primary tabular-nums">
+                {blur}px
+              </span>
+            </div>
+            <div className="mt-2 rounded-xl border border-border/60 p-4">
+              <Slider
+                id="blur-slider"
+                min={0}
+                max={100}
+                step={1}
+                value={[blur]}
+                onValueChange={(v) => setBlurValue(v[0])}
+              />
+              <p className="mt-4 text-xs text-muted-foreground">
+                Adjust the blur intensity of the background cover art.
+              </p>
+            </div>
+          </div>
 
           {/* Percentage display */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="digits-slider" className="text-base font-semibold tracking-tight">Song progress percentage</Label>
-              <span className="text-sm tabular-nums text-primary font-medium">
-                {digits === -1 ? "Hidden" : `${digits} - ${formatPercentage(42.1234, digits)}`}
+              <Label
+                htmlFor="digits-slider"
+                className="text-base font-semibold tracking-tight"
+              >
+                Song progress decimal places
+              </Label>
+              <span className="text-sm font-medium text-primary tabular-nums">
+                {digits === -1
+                  ? "Hidden"
+                  : `${digits} - ${formatPercentage(42.1234, digits)}`}
               </span>
             </div>
-            <div className="rounded-xl border border-border/60 p-4 mt-2">
+            <div className="mt-2 rounded-xl border border-border/60 p-4">
               <Slider
                 id="digits-slider"
                 min={-1}
@@ -149,24 +167,33 @@ export function SettingsDialog({ trigger }: Props): React.JSX.Element {
                 onValueChange={(v) => setDigits(v[0])}
               />
               <p className="mt-4 text-xs text-muted-foreground">
-                Set to <strong>-1</strong> to hide the percentage display. 0-3 defines the number of decimal places.
+                Set to <strong>-1</strong> to hide the percentage display. 0-3
+                defines the number of decimal places.
               </p>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <DialogFooter className="flex flex-row items-center justify-between sm:justify-between gap-2">
-          {authed && (
-            <Button variant="destructive" onClick={onLogout} className="rounded-full px-6">
-              <LogOut className="h-4 w-4 mr-2" />
+        <DialogFooter className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+          <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start">
+            <a href="/about">
+              <Button variant="ghost">
+                <Info className="h-4 w-4" />
+                About
+              </Button>
+            </a>
+            <Button variant="ghost" onClick={onLogout}>
+              <LogOut className="h-4 w-4" />
               Logout
             </Button>
-          )}
-          <div className="flex-1" />
-          <Button onClick={save} disabled={!authed && !value.trim()} className="rounded-full px-6">Save</Button>
+          </div>
+          <Button onClick={save} className="w-full rounded-full px-8 sm:w-auto">
+            <SaveIcon />
+            Save
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
+  )
 }
