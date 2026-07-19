@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react"
-import { Copy, Check, LogOut, Disc3Icon } from "lucide-react"
+import React, { useEffect, useState } from "react"
+import { Check, Copy, Disc3Icon, LogOut } from "lucide-react"
+import { useNavigate } from "@tanstack/react-router"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -12,22 +13,23 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
+  beginLogin,
   getClientId,
-  setClientId,
   getRedirectUri,
   isAuthenticated,
   logout,
-  beginLogin,
+  setClientId,
 } from "@/lib/spotify"
 import { toast } from "sonner"
 import { useStore } from "@nanostores/react"
-import { $authed, $authOpen, $cover, $isPlaying } from "@/lib/store.ts"
+import { $authed, $cover, $isPlaying, $openedDialog } from "@/lib/store.ts"
 
 export function AuthDialog(): React.JSX.Element {
-  const open = useStore($authOpen)
+  const open = useStore($openedDialog)
   const authed = useStore($authed)
   const [value, setValue] = useState("")
   const [copied, setCopied] = useState(false)
+  const navigate = useNavigate()
   const redirect = getRedirectUri()
 
   // Initialize from localStorage on mount
@@ -44,7 +46,7 @@ export function AuthDialog(): React.JSX.Element {
     if (val) {
       setValue(getClientId())
     }
-    $authOpen.set(val)
+    setOpen(val)
   }
 
   const onLogout = () => {
@@ -54,9 +56,10 @@ export function AuthDialog(): React.JSX.Element {
     $isPlaying.set(false)
     toast.success("Logged out")
     setOpen(false)
+    navigate({ to: "/" })
   }
 
-  const setOpen = (val: boolean) => $authOpen.set(val)
+  const setOpen = (val: boolean) => $openedDialog.set(val ? "auth" : null)
 
   const copyRedirect = async () => {
     await navigator.clipboard.writeText(redirect)
@@ -83,7 +86,7 @@ export function AuthDialog(): React.JSX.Element {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open === "auth"} onOpenChange={onOpenChange}>
       <DialogContent className="glass max-h-[90vh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl tracking-tight">

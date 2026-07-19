@@ -1,14 +1,15 @@
 import React, { useState } from "react"
+import { Link, useNavigate } from "@tanstack/react-router"
 import {
   Info,
   LogOut,
+  type LucideIcon,
   Monitor,
   Moon,
   SaveIcon,
   Settings,
   Sun,
 } from "lucide-react"
-import { useTheme } from "next-themes"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -32,19 +33,22 @@ import {
 import { logout } from "@/lib/spotify"
 import { toast } from "sonner"
 import { useStore } from "@nanostores/react"
-import { $authed, $settingsOpen, $cover, $isPlaying } from "@/lib/store.ts"
+import { $authed, $cover, $isPlaying, $openedDialog } from "@/lib/store.ts"
+import { type Theme, useTheme } from "@/components/theme-provider.tsx"
 
+// Setting dialog
 export function SettingsDialog({
   trigger,
 }: {
   trigger?: React.ReactNode
 }): React.JSX.Element {
-  const open = useStore($settingsOpen)
+  const open = useStore($openedDialog)
   const [digits, setDigits] = useState<number>(getPercentDigits())
   const [blur, setBlurValue] = useState<number>(getBlur())
   const { theme, setTheme } = useTheme()
+  const navigate = useNavigate()
 
-  const setOpen = (val: boolean) => $settingsOpen.set(val)
+  const setOpen = (val: boolean) => $openedDialog.set(val ? "settings" : null)
 
   // Saves
   const save = () => {
@@ -62,10 +66,18 @@ export function SettingsDialog({
     $isPlaying.set(false)
     toast.success("Logged out")
     setOpen(false)
+    navigate({ to: "/" })
   }
 
+  // Valuables themes to select
+  const themes: { v: Theme; label: string; Icon: LucideIcon }[] = [
+    { v: "light", label: "Light", Icon: Sun },
+    { v: "dark", label: "Dark", Icon: Moon },
+    { v: "system", label: "System", Icon: Monitor },
+  ]
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open === "settings"} onOpenChange={setOpen}>
       {/* Trigger */}
       <DialogTrigger asChild>
         {trigger || (
@@ -81,6 +93,7 @@ export function SettingsDialog({
       </DialogTrigger>
       {/* Content */}
       <DialogContent className="glass max-h-[90vh] overflow-y-auto sm:max-w-xl">
+        {/* Header */}
         <DialogHeader>
           <DialogTitle className="text-xl tracking-tight">Settings</DialogTitle>
           <DialogDescription>
@@ -94,14 +107,10 @@ export function SettingsDialog({
             <Label>Theme</Label>
             <RadioGroup
               value={theme ?? "system"}
-              onValueChange={(v) => setTheme(v)}
+              onValueChange={(v: Theme) => setTheme(v)}
               className="grid grid-cols-3 gap-2"
             >
-              {[
-                { v: "light", label: "Light", Icon: Sun },
-                { v: "dark", label: "Dark", Icon: Moon },
-                { v: "system", label: "System", Icon: Monitor },
-              ].map(({ v, label, Icon }) => (
+              {themes.map(({ v, label, Icon }) => (
                 <label
                   key={v}
                   className={`flex cursor-pointer items-center gap-2 rounded-xl border p-3 text-sm transition ${theme === v ? "border-primary bg-primary/5" : "border-border/60 hover:bg-muted/40"}`}
@@ -177,12 +186,12 @@ export function SettingsDialog({
         {/* Footer */}
         <DialogFooter className="flex flex-col items-center justify-between gap-4 sm:flex-row">
           <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start">
-            <a href="/about">
+            <Link to="/about" onClick={() => setOpen(false)}>
               <Button variant="ghost">
                 <Info className="h-4 w-4" />
                 About
               </Button>
-            </a>
+            </Link>
             <Button variant="ghost" onClick={onLogout}>
               <LogOut className="h-4 w-4" />
               Logout

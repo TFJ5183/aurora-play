@@ -1,9 +1,11 @@
 // Localstorage keys
-const CLIENT_ID_KEY = "spotify_client_id"
-const TOKEN_KEY = "spotify_access_token"
-const REFRESH_KEY = "spotify_refresh_token"
-const EXPIRES_KEY = "spotify_expires_at"
-const VERIFIER_KEY = "spotify_pkce_verifier"
+import { redirect } from "@tanstack/react-router"
+
+export const CLIENT_ID_KEY = "spotify_client_id"
+export const TOKEN_KEY = "spotify_access_token"
+export const REFRESH_KEY = "spotify_refresh_token"
+export const EXPIRES_KEY = "spotify_expires_at"
+export const VERIFIER_KEY = "spotify_pkce_verifier"
 
 // Spotify scopes
 export const SCOPES: string = [
@@ -11,19 +13,17 @@ export const SCOPES: string = [
   "user-read-playback-state",
 ].join(" ")
 
-// Checks if is browser
-const isBrowser = typeof window !== "undefined"
-
-export const getClientId = () =>
-  isBrowser ? localStorage.getItem(CLIENT_ID_KEY) || "" : ""
+// Client id
+export const getClientId = () => localStorage.getItem(CLIENT_ID_KEY) || ""
 export const setClientId = (id: string) =>
-  isBrowser && localStorage.setItem(CLIENT_ID_KEY, id.trim())
+  localStorage.setItem(CLIENT_ID_KEY, id.trim())
+export const removeClientId = () => localStorage.removeItem(CLIENT_ID_KEY)
 
 // Gets redirect uri
-export const getRedirectUri = () =>
-  isBrowser ? `${window.location.origin}/` : ""
+export const getRedirectUri = () => `${window.location.origin}/`
 
-function base64url(bytes: ArrayBuffer) {
+// Encodes string in base 64
+function base64url(bytes: ArrayBuffer): string {
   return btoa(String.fromCharCode(...new Uint8Array(bytes)))
     .replace(/=/g, "")
     .replace(/\+/g, "-")
@@ -61,7 +61,7 @@ export async function beginLogin() {
     scope: SCOPES,
   })
 
-  // Redirect
+  // Navigate to spotify
   window.location.href = `https://accounts.spotify.com/authorize?${params.toString()}`
 }
 
@@ -114,7 +114,6 @@ function saveTokens(data: {
   refresh_token?: string
   expires_in: number
 }): void {
-  if (!isBrowser) return
   localStorage.setItem(TOKEN_KEY, data.access_token)
   if (data.refresh_token) localStorage.setItem(REFRESH_KEY, data.refresh_token)
   localStorage.setItem(EXPIRES_KEY, String(Date.now() + data.expires_in * 1000))
@@ -122,20 +121,27 @@ function saveTokens(data: {
 
 // Checks if user is authenticated
 export function isAuthenticated(): boolean {
-  return isBrowser ? !!localStorage.getItem(TOKEN_KEY) : false
+  return !!localStorage.getItem(TOKEN_KEY)
 }
 
 // Logs out user
 export function logout(): void {
-  if (!isBrowser) return
   ;[TOKEN_KEY, REFRESH_KEY, EXPIRES_KEY].forEach((k) =>
     localStorage.removeItem(k)
   )
+
+  // Reset stores
+  if (typeof window !== "undefined") {
+    import("./store.ts").then(({ $authed, $cover, $isPlaying }) => {
+      $authed.set(false)
+      $cover.set(undefined)
+      $isPlaying.set(false)
+    })
+  }
 }
 
 // Refreshes access token
 async function refreshAccessToken(): Promise<string | null> {
-  if (!isBrowser) return null
   const refresh = localStorage.getItem(REFRESH_KEY)
   const clientId = getClientId()
   if (!refresh || !clientId) return null
@@ -169,7 +175,6 @@ async function refreshAccessToken(): Promise<string | null> {
 
 // Gets or create valid token
 async function getValidToken(): Promise<string | null> {
-  if (!isBrowser) return null
   const token: string | null = localStorage.getItem(TOKEN_KEY)
   const expires: number = Number(localStorage.getItem(EXPIRES_KEY) || 0)
   if (token && Date.now() < expires - 30_000) return token
@@ -216,12 +221,6 @@ export async function fetchNowPlaying(): Promise<NowPlaying | null> {
   // Not authorized
   if (res.status === 401) {
     logout()
-    if (typeof window !== "undefined") {
-      const { $authed, $cover, $isPlaying } = await import("./store.ts")
-      $authed.set(false)
-      $cover.set(undefined)
-      $isPlaying.set(false)
-    }
     return null
   }
 
@@ -255,4 +254,14 @@ export async function fetchNowPlaying(): Promise<NowPlaying | null> {
     durationMs: data.item.duration_ms ?? 0,
     trackUrl: data.item.external_urls?.spotify,
   }
+}
+
+// Is authenticated for preload
+export function isAuthed(): void {
+  if (isAuthenticated()) return
+
+  // To root
+  throw redirect({
+    to: "/",
+  })
 }

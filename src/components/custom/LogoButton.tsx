@@ -1,7 +1,6 @@
 import { Music2Icon } from "lucide-react"
 import { Item, ItemContent, ItemMedia } from "../ui/item"
 import { SettingsDialog } from "./SettingsDialog"
-import { ThemeProvider } from "./theme-provider"
 import React from "react"
 import type { NowPlaying } from "@/lib/spotify.ts"
 import { useStore } from "@nanostores/react"
@@ -13,7 +12,7 @@ interface Props {
   isExpanded?: boolean
 }
 
-export default function LogoHeader({
+export default function LogoButton({
   isExpanded = false,
 }: Props): React.JSX.Element {
   const isPlaying = useStore($isPlaying)
@@ -43,10 +42,8 @@ export default function LogoHeader({
   )
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <div className="absolute top-10 left-10 z-50">
-        <SettingsDialog trigger={trigger} />
-      </div>
-    </ThemeProvider>
+    <div className="absolute top-10 left-10 z-50">
+      <SettingsDialog trigger={trigger} />
+    </div>
   )
 }
